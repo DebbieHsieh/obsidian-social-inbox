@@ -135,8 +135,6 @@
     {
       "parameters": {
         "url": "={{ $json.url }}",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -166,13 +164,7 @@
       ],
       "id": "84b8d340-5568-4b06-a93e-4644c7ebd493",
       "name": "打開小紅書頁面",
-      "onError": "continueRegularOutput",
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_XHS_COOKIE_CREDENTIAL_ID",
-          "name": "Xiaohongshu Cookie (Header: Cookie)"
-        }
-      }
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {

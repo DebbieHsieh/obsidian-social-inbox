@@ -26,7 +26,7 @@
 
 | 平台 | 擷取內容 | 圖片與影片逐字稿處理 | 是否需要登入 |
 | :--- | :--- | :--- | :--- |
-| **小紅書（RedNote）** | 標題、作者、文案、標籤 | 下載影片並用本機 `mlx-whisper` 轉逐字稿 | 建議填小號 Cookie |
+| **小紅書（RedNote）** | 標題、作者、文案、標籤 | 下載影片並用本機 `mlx-whisper` 轉逐字稿 | 預設免登入（遇風控才選配小號 Cookie） |
 | **Instagram（Reels 與圖文）** | 作者、完整文案、Hashtag | Reels：用 `yt-dlp` 僅抓音軌＋自動語言偵測 `mlx-whisper` 轉錄<br>圖文／輪播：自動透過 `gallery-dl` 或嵌入頁下載原圖存附件 | 公開貼文免登入（可選配 `ig_cookies.txt`） |
 | **Threads（`threads.com`／`.net`）** | 主貼文＋**作者完整串文（Self-thread）**＋引用貼文＋附帶連結 | 自動展開 `/share/` 短網址、下載全部輪播原圖至 Obsidian 附件，有影片一樣本機轉逐字稿 | 公開貼文免登入 |
 | **YouTube** | 標題、頻道主、簡介、標籤 | 優先抓取現成字幕（`zh-Hant`／`zh`／`en`），無字幕自動改跑本機 `mlx-whisper` | 免登入 |
@@ -121,10 +121,10 @@ pm2 startup
    - **`HTTP Request` 節點**：把網址中的 `<YOUR_TELEGRAM_BOT_TOKEN>` 換成你的 BotFather Token。
    - **`整理訊息` 節點**：把 `MY_CHAT_ID` 改成你自己的數字型 Telegram Chat ID（可向 `@userinfobot` 查詢，防止陌生人觸發）。
    - **`拆成每個連結` 節點**：把 `timeZone` 改成你的時區（例如 `"Asia/Taipei"` 或 `"Australia/Brisbane"`）。
-3. 在 n8n Credentials 建立並綁定 3 組憑證：
+3. 在 n8n Credentials 建立並綁定 2 組必要憑證：
    - **Telegram Bot API**：填入 Bot Token（綁定到 `Send a text message`）。
    - **Obsidian Local REST API**（Header Auth）：Name 填 `Authorization`，Value 填 `Bearer <你的_Obsidian_API_Key>`（綁定到 `寫入 Obsidian`）。
-   - **Xiaohongshu Cookie**（Header Auth）：Name 填 `Cookie`，Value 填從小紅書網頁版複製的小號 Cookie（綁定到 `打開小紅書頁面`）。
+   - （選配）**小紅書 Cookie**：預設免登入即可運作；只有日後若遇到小紅書風控回傳解析失敗時，再到 `打開小紅書頁面` 開啟 Header Auth（Name：`Cookie`）補上小號 Cookie 即可。
 4. 開啟右上角 **Active / Publish** 即完成上線！
 
 ---

@@ -26,7 +26,7 @@ Most people don't have a "saving" problem; they have an "using" problem:
 
 | Platform | Extracted Content | Media & Transcription | Auth Required? |
 | :--- | :--- | :--- | :--- |
-| **Xiaohongshu / RedNote** | Title, author, caption, tags | Downloads video + local `mlx-whisper` transcript | Optional Cookie (recommended) |
+| **Xiaohongshu / RedNote** | Title, author, caption, tags | Downloads video + local `mlx-whisper` transcript | None by default (optional Cookie if rate-limited) |
 | **Instagram (Reels & Posts)** | Author, full caption, hashtags | Reels: audio-only via `yt-dlp` + auto-language `mlx-whisper` transcript<br>Photo/Carousel posts: local image download via `gallery-dl` / embed fallback | None for public posts (optional `ig_cookies.txt`) |
 | **Threads (`threads.com` / `.net`)** | Root post + **full author self-thread** + quoted post + link preview | Downloads all carousel images locally into Obsidian attachments; transcribes video if present | None for public posts |
 | **YouTube** | Title, channel, description, tags | Uses existing subtitles (`zh-Hant`/`zh`/`en`) first; falls back to local `mlx-whisper` | None |
@@ -121,10 +121,10 @@ pm2 startup
    - **`HTTP Request` node**: Replace `<YOUR_TELEGRAM_BOT_TOKEN>` with your BotFather token.
    - **`整理訊息` node**: Set `MY_CHAT_ID` to your numeric Telegram user ID (get it from `@userinfobot`).
    - **`拆成每個連結` node**: Set `timeZone` to your IANA timezone (e.g. `Asia/Taipei`, `Australia/Brisbane`, `America/New_York`).
-3. Create & attach the 3 n8n Credentials:
+3. Create & attach the 2 required n8n Credentials:
    - **Telegram Bot API**: Your BotFather token (for `Send a text message`).
    - **Obsidian Local REST API** (Header Auth): Header Name `Authorization`, Value `Bearer <YOUR_OBSIDIAN_API_KEY>` (for `寫入 Obsidian`).
-   - **Xiaohongshu Cookie** (Header Auth): Header Name `Cookie`, Value `<YOUR_REDNOTE_COOKIE>` (for `打開小紅書頁面`, optional for public guest access, recommended for reliable XHS parsing).
+   - *(Optional)* **Xiaohongshu Cookie** (Header Auth): Not required by default (guest access works out of the box). Only enable Generic Credential Type → Header Auth (`Cookie`) on `打開小紅書頁面` if RedNote starts returning parse errors.
 4. Toggle **Active / Publish** on the workflow!
 
 ---
