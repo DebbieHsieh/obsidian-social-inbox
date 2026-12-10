@@ -4,7 +4,7 @@
 
 English | [繁體中文](./README.zh-TW.md)
 
-Share any link from **Xiaohongshu (RedNote)**, **Instagram**, **Threads**, **YouTube**, or **any web page** to your private Telegram Bot (with an optional 1-character intent tag: `試` Try / `學` Learn / `存` Save). Your local Mac automatically extracts captions, downloads full-resolution carousel images into your Obsidian attachment folder, transcribes videos locally on Apple Silicon GPU with `mlx-whisper`, and writes structured Markdown straight into Obsidian.
+Share any link from **Xiaohongshu (RedNote)**, **Instagram**, **Threads**, **YouTube**, or **any web page** to your private Telegram Bot (with an optional intent tag: `try` / `learn` / `save`, or Chinese `試` / `學` / `存`). Your local Mac automatically extracts captions, downloads full-resolution carousel images into your Obsidian attachment folder, transcribes videos locally on Apple Silicon GPU with `mlx-whisper`, and writes structured Markdown straight into Obsidian.
 
 ---
 
@@ -40,7 +40,7 @@ Most people don't have a "saving" problem; they have an "using" problem:
 
 ```mermaid
 flowchart TD
-    A["Mobile App Share<br/>(XHS / IG / Threads / YT / Web)"] --> B["Private Telegram Bot<br/>URL + optional intent (試 / 學 / 存)"]
+    A["Mobile App Share<br/>(XHS / IG / Threads / YT / Web)"] --> B["Private Telegram Bot<br/>URL + optional intent (try / learn / save)"]
     B -->|"Polled every 5 min (no public port)"| C["Local n8n (Apple Silicon Mac)"]
     C --> D["Extract URLs & Intent<br/>Pure-regex domain routing"]
     D --> E{"Xiaohongshu?"}
@@ -132,12 +132,12 @@ pm2 startup
 ## Daily Usage
 
 1. Share any link from your phone to your Telegram Bot.
-2. Within 30 seconds, optionally reply with an intent tag and note:
-   - `試` (Try): Something you want to build or test.
-   - `學` (Learn): Concepts or tutorials to study.
-   - `存` (Save): Reference for later (default if omitted).
-   - Example: `試 try this workflow next weekend`
-3. Within 5 minutes, the bot replies with `✅ 已收進 Inbox` and the note is saved to `Social Inbox/` in Obsidian.
+2. Within 30 seconds, optionally reply with an intent tag and note (case-insensitive; Chinese `試` / `學` / `存` are also supported):
+   - `try`: Something you want to build or test.
+   - `learn`: Concepts or tutorials to study.
+   - `save`: Reference for later (default if omitted).
+   - Example: `try test this workflow next weekend`
+3. Within 5 minutes, the bot replies with `✅ Saved to Inbox (Threads | try)` and the note is saved to `Social Inbox/` in Obsidian.
 4. *(Optional)* Run [`prompts/daily-digest-prompt.md`](./prompts/daily-digest-prompt.md) nightly with Claude / Codex to organize notes and generate your Top 3 daily actions.
 
 ---

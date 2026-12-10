@@ -132,12 +132,12 @@ pm2 startup
 ## 日常使用方式
 
 1. 手機滑到任何想收藏的內容，點「分享」傳給你的 Telegram Bot。
-2. 30 秒內可選擇性補一則訊息標記意圖（沒標預設為 `存`）：
+2. 30 秒內可選擇性補一則訊息標記意圖（沒標預設為 `save`；同時支援英文 `try`／`learn`／`save` 與中文 `試`／`學`／`存`）：
    - `試`：想動手實作或測試的工具／方法。
    - `學`：想吸收的觀念或教學。
    - `存`：先備用，需要時查得到就好。
    - 範例：`試 週末拿來套用在自己的工作流`
-3. 5 分鐘內會收到 Telegram 回覆 `✅ 已收進 Inbox`，檔案自動存進 Obsidian 的 `Social Inbox/`。
+3. 5 分鐘內會收到 Telegram 回覆 `✅ Saved to Inbox`（含平台、意圖與圖片張數），檔案自動存進 Obsidian 的 `Social Inbox/`。
 4. （選配）搭配 [`prompts/daily-digest-prompt.md`](./prompts/daily-digest-prompt.md) 設定每日 AI 排程，每天自動整理分類並產出「今日建議嘗試的 3 件事」。
 
 ---

@@ -19,17 +19,17 @@ Scan all unprocessed Markdown files (`status: inbox`) in `Social Inbox/`.
 For each note:
 1. **Clean & Synthesize**:
    - Fix speech-to-text typos in the transcript (if present) and summarize the core idea in clear bullet points.
-   - Preserve all embedded images (`![[...]]`), original URL, author, and intent tag (`試` / `Try`, `學` / `Learn`, `存` / `Save`).
+   - Preserve all embedded images (`![[...]]`), original URL, author, and intent tag (`try`, `learn`, `save`).
 2. **Tailor by Intent**:
-   - **Try (`試`)**: Write a concrete "How I can apply this" checklist with 1 to 3 actionable steps.
-   - **Learn (`學`)**: Write structured key concepts and takeaways for future review.
-   - **Save (`存`)**: Write a brief 2-line summary and note when this reference will be useful.
+   - **`try`**: Write a concrete "How I can apply this" checklist with 1 to 3 actionable steps.
+   - **`learn`**: Write structured key concepts and takeaways for future review.
+   - **`save`**: Write a brief 2-line summary and note when this reference will be useful.
 3. **Categorize & File**:
    - Save the organized note into `Collections/<Category>/<Clean Title>.md` (categories: `AI`, `Work`, `Finance`, `Life`, `Other`).
    - Add YAML frontmatter: `source`, `url`, `title`, `author`, `category`, `intent`, `done: false`, `captured`.
    - Move the raw inbox file to `Social Inbox/Processed/` and set `status: processed`.
 4. **Update Daily Suggestions**:
-   - Update `Collections/Today-Suggestions.md` by picking up to **3 actionable items** tagged `Try` (`試`) that still have `done: false`.
+   - Update `Collections/Today-Suggestions.md` by picking up to **3 actionable items** tagged `try` that still have `done: false`.
    - Keep it concise: title link, 1-line why it matters, and the first 5-minute action step.
 ```
 
