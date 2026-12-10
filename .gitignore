@@ -1,0 +1,17 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*cookies*.txt
+*.cookies
+
+# Local temp & caches
+tmp/
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+
+# Personal workflow exports / backups
+*backup*.json
+*live*.json

@@ -1,0 +1,519 @@
+{
+  "name": "Obsidian Social Inbox",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a1b2fd0f-f20b-473e-bbdf-5a124e9c8ee6",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $getWorkflowStaticData('global');\nreturn [{ json: { offset: s.offset || 0 } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "3335ab24-8104-4914-ad5f-d60bdd12322d",
+      "name": "offset"
+    },
+    {
+      "parameters": {
+        "url": "https://api.telegram.org/bot<YOUR_TELEGRAM_BOT_TOKEN>/getUpdates",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "offset",
+              "value": "={{ $json.offset }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "f53190df-0c46-445e-bc7b-fa28a715238a",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const updates = $input.first().json.result || [];\nconst MY_CHAT_ID = 0; // Replace with your numeric Telegram Chat ID (from @userinfobot)\nconst HOLD_SECONDS = 30; // 太新的訊息先等一輪，讓你有時間補標籤\nconst now = Math.floor(Date.now() / 1000);\nconst s = $getWorkflowStaticData('global');\n\nconst msgs = [];\nlet nextOffset = s.offset || 0;\nfor (const u of updates) {\n  const m = u.message;\n  if (m && now - m.date < HOLD_SECONDS) break; // 下一輪再處理\n  nextOffset = u.update_id + 1;\n  if (!m || m.chat.id !== MY_CHAT_ID) continue;\n  msgs.push(m);\n}\ns.offset = nextOffset;\n\nconst out = [];\nfor (const m of msgs) {\n  const text = m.text || m.caption || '';\n  const links = [...text.matchAll(/https?:\\/\\/[^\\s]+/g)].map(x => x[0]);\n  if (links.length) {\n    out.push({ json: { chatId: m.chat.id, messageId: m.message_id, text, links } });\n  } else if (out.length) {\n    // 沒有連結的訊息 = 補充上一則連結的標籤或備註\n    out[out.length - 1].json.text += ' ' + text;\n  }\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "f16130fd-0420-4d6d-833a-7e4a8cec816a",
+      "name": "整理訊息"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('匯流整理').item.json.chatId }}",
+        "text": "={{ $('匯流整理').item.json.reply }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2016,
+        480
+      ],
+      "id": "2c095297-dac8-46ec-a4d7-81874aa77943",
+      "name": "Send a text message",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram Bot API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://127.0.0.1:27124/vault/{{ encodeURI($json.path) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "text/markdown",
+        "body": "={{ $json.markdown }}",
+        "options": {
+          "allowUnauthorizedCerts": true
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1808,
+        480
+      ],
+      "id": "db7c9998-0b9f-47da-bff5-645ea102015e",
+      "name": "寫入 Obsidian",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_OBSIDIAN_REST_CREDENTIAL_ID",
+          "name": "Obsidian Local REST API (Header: Authorization)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nconst today = new Date().toLocaleDateString(\"sv-SE\", { timeZone: \"UTC\" // Replace with your IANA timezone, e.g. \"Asia/Taipei\" or \"America/New_York\" });\n\nfunction detectPlatform(url) {\n  const m = String(url || \"\").match(/^https?:\\/\\/([^\\/?#]+)/i);\n  const host = (m ? m[1] : \"\").toLowerCase().replace(/^www\\./, \"\");\n  if (host.includes(\"xiaohongshu.com\") || host.includes(\"xhslink.com\") || host.includes(\"rednote.com\")) {\n    return { platform: \"xiaohongshu\", prefix: \"xhs\" };\n  }\n  if (host.includes(\"instagram.com\") || host.includes(\"instagr.am\")) {\n    return { platform: \"instagram\", prefix: \"ig\" };\n  }\n  if (host.includes(\"threads.com\") || host.includes(\"threads.net\")) {\n    return { platform: \"threads\", prefix: \"threads\" };\n  }\n  if (host.includes(\"youtube.com\") || host === \"youtu.be\") {\n    return { platform: \"youtube\", prefix: \"yt\" };\n  }\n  return { platform: \"web\", prefix: \"web\" };\n}\n\nfor (const item of $input.all()) {\n  const { chatId, messageId, text, links } = item.json;\n  if (!links.length) continue;\n\n  const tagMatch = text.match(/(^|\\s)(試|學|存)(\\s|$)/);\n  const intent = tagMatch ? tagMatch[2] : \"存\";\n  const note = text\n    .replace(/https?:\\/\\/[^\\s]+/g, \"\")\n    .replace(/(^|\\s)(試|學|存)(\\s|$)/, \" \")\n    .trim();\n\n  links.forEach((rawUrl, i) => {\n    const url = rawUrl.replace(/[)\\],。，、；！？]+$/, \"\");\n    const idx = i + 1;\n    const { platform, prefix } = detectPlatform(url);\n    const itemId = `${prefix}-${today}-${messageId}-${idx}`;\n    const safeUrl = /^https?:\\/\\/[^\\s\\x27\"`\\\\;$|<>]+$/.test(url) ? url : \"\";\n    out.push({\n      json: { chatId, messageId, idx, url, safeUrl, platform, prefix, itemId, intent, note, today },\n    });\n  });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        336
+      ],
+      "id": "a6b83527-5fbe-4421-87f2-247ede769942",
+      "name": "拆成每個連結"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Referer",
+              "value": "https://www.rednote.com/"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        224
+      ],
+      "id": "84b8d340-5568-4b06-a93e-4644c7ebd493",
+      "name": "打開小紅書頁面",
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_XHS_COOKIE_CREDENTIAL_ID",
+          "name": "Xiaohongshu Cookie (Header: Cookie)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const base = $('拆成每個連結').item.json;\nconst html = typeof $json.data === 'string' ? $json.data : '';\nconst filename = `xhs-${base.today}-${base.messageId}-${base.idx}.md`;\n\n// 從頁面挖出 __INITIAL_STATE__\nlet info = null;\ntry {\n  const m = html.match(/window\\.__INITIAL_STATE__\\s*=\\s*(\\{[\\s\\S]*?\\})\\s*<\\/script>/);\n  if (m) {\n    const state = JSON.parse(\n      m[1]\n        .replace(/:\\s*undefined/g, ':null')\n        .replace(/new Set\\((\\[[^\\]]*\\])\\)/g, '$1')\n    );\n    const map = state?.note?.noteDetailMap || {};\n    const entry = Object.values(map).find(v => v?.note?.noteId);\n    if (entry) {\n      const n = entry.note;\n      const v = n.video;\n      info = {\n        noteId: n.noteId,\n        title: n.title || '',\n        author: n.user?.nickname || '',\n        type: n.type === 'video' ? 'video' : 'image',\n        desc: (n.desc || '')\n          .replace(/#([^#\\[]+)\\[话题\\]#/g, '')   // 話題標籤另外列\n          .replace(/#([^#\\[]+)\\[时刻\\]#/g, '$1')  // 影片時間點留下時間\n          .trim(),\n        tags: (n.tagList || []).filter(t => t.type === 'topic').map(t => t.name),\n        images: (n.imageList || []).map(i => i.urlDefault || i.url).filter(Boolean),\n        videoUrl:\n          v?.media?.stream?.h264?.[0]?.masterUrl ||\n          v?.media?.stream?.h265?.[0]?.masterUrl ||\n          (v?.consumer?.originVideoKey\n            ? `https://sns-video-bd.xhscdn.com/${v.consumer.originVideoKey}`\n            : null),\n      };\n    }\n  }\n} catch (e) {}\n\n// 組 markdown\nconst y = s => JSON.stringify(s ?? '');\nconst lines = ['---', 'source: xiaohongshu', `url: ${y(base.url)}`];\nif (info) {\n  lines.push(\n    `title: ${y(info.title)}`,\n    `author: ${y(info.author)}`,\n    `type: ${info.type}`,\n    `note_id: ${info.noteId}`\n  );\n  if (info.videoUrl) lines.push(`video_url: ${y(info.videoUrl)}`);\n}\nlines.push(\n  `intent: ${base.intent}`,\n  `note: ${y(base.note)}`,\n  `captured: ${base.today}`,\n  'status: inbox'\n);\nif (!info) lines.push('parse_error: true');\nlines.push('---', '');\n\nif (info) {\n  lines.push(`# ${info.title || '（無標題）'}`, '', '## 文案', '', info.desc, '');\n  if (info.tags.length) lines.push(`原始標籤：${info.tags.join('、')}`, '');\n  if (info.type === 'image' && info.images.length) {\n    lines.push('## 圖片', '', ...info.images.map((u, i) => `- [圖 ${i + 1}](${u})`), '');\n  }\n  lines.push('## 逐字稿', '');\n} else {\n  lines.push('解析失敗，可能是 Cookie 過期或小紅書改版。', '');\n}\n\nconst reply = info\n  ? `✅ 已收進 Inbox（${base.intent}）\\n${info.title || '（無標題）'}`\n  : `⚠️ 已收進 Inbox，但解析失敗，Cookie 可能過期了\\n${base.url}`;\n\nreturn {\n  json: {\n    chatId: base.chatId,\n    filename,\n    path: `Social Inbox/${filename}`,\n    markdown: lines.join('\\n'),\n    reply,\n    type: info?.type || null,\n    noteId: info?.noteId || null,\n    // 只放行安全字元的網址，避免奇怪字元被帶進指令\n    videoUrl: /^https?:\\/\\/[A-Za-z0-9.\\-]+\\/[A-Za-z0-9\\/_.\\-~%=&?]+$/.test(info?.videoUrl || '')\n      ? info.videoUrl\n      : null,\n  },\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        224
+      ],
+      "id": "78282a9e-a7ae-452e-958e-23d703e94541",
+      "name": "解析並組筆記"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "aab0bd6a-d6c6-443a-bfb9-52635f29ec70",
+              "leftValue": "={{ $json.videoUrl }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        944,
+        224
+      ],
+      "id": "51b49db1-7bc0-49e5-8fa2-a4f5cfb0cfc4",
+      "name": "是影片嗎"
+    },
+    {
+      "parameters": {
+        "command": "=\"$HOME/obsidian-social-inbox/scripts/transcribe.sh\" '{{ $json.noteId }}' '{{ $json.videoUrl }}'",
+        "executeOnce": false
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        48
+      ],
+      "id": "360791c1-5e16-49bc-910f-a07d07930607",
+      "name": "轉逐字稿",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const note = $('解析並組筆記').item.json;\nconst text = ($json.stdout || '').trim();\n\nlet transcript;\nif ($json.error || $json.exitCode) {\n  transcript = '（轉錄失敗，影片可能下載不到）';\n} else if (!text) {\n  transcript = '（沒有偵測到語音，可能是純音樂或字卡影片）';\n} else {\n  transcript = text;\n}\n\nconst markdown = note.markdown\n  .replace('status: inbox', `has_speech: ${!!text}\\nstatus: inbox`)\n  .replace('## 逐字稿\\n', `## 逐字稿\\n\\n${transcript}\\n`);\n\nreturn { json: { ...note, markdown } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        48
+      ],
+      "id": "f003c66b-fcdf-40de-8b05-450c47a7d34e",
+      "name": "填入逐字稿"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6eb35478-2089-416a-9a62-416211f96c6d",
+              "leftValue": "={{ $json.platform }}",
+              "rightValue": "xiaohongshu",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        336
+      ],
+      "id": "133815b7-b7c5-4eff-81cb-23caa04b74f1",
+      "name": "是小紅書嗎"
+    },
+    {
+      "parameters": {
+        "command": "=python3 \"$HOME/obsidian-social-inbox/scripts/fetch_link.py\" '{{ $json.platform }}' '{{ $json.itemId }}' '{{ $json.safeUrl }}'",
+        "executeOnce": false
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        480,
+        480
+      ],
+      "id": "2fde6563-47ca-484e-a24e-eaee4b25044f",
+      "name": "抓取其他平台",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const base = $('拆成每個連結').item.json;\nconst filename = `${base.itemId}.md`;\n\nlet res = null;\ntry {\n  const raw = ($json.stdout || '').trim();\n  if (raw) {\n    const lines = raw.split('\\n').reverse();\n    const jsonLine = lines.find(l => l.trim().startsWith('{'));\n    if (jsonLine) res = JSON.parse(jsonLine);\n  }\n} catch (e) {}\n\nconst ok = !!(res && res.ok);\nconst platform = res?.platform || base.platform;\nconst canonicalUrl = res?.canonical_url || base.url;\nconst y = s => JSON.stringify(s ?? '');\n\nconst platformLabel = {\n  instagram: 'IG',\n  threads: 'Threads',\n  youtube: 'YouTube',\n  web: '網頁',\n}[platform] || platform;\n\nconst md = ['---', `source: ${platform}`, `url: ${y(canonicalUrl)}`];\nif (ok) {\n  md.push(\n    `title: ${y(res.title || '')}`,\n    `author: ${y(res.author || '')}`,\n    `type: ${res.type || 'text'}`\n  );\n  if (res.type === 'video') {\n    md.push(`has_speech: ${!!res.has_speech}`);\n  }\n}\nmd.push(\n  `intent: ${base.intent}`,\n  `note: ${y(base.note)}`,\n  `captured: ${base.today}`,\n  'status: inbox'\n);\nif (!ok) md.push('parse_error: true');\nmd.push('---', '');\n\nif (ok) {\n  md.push(`# ${res.title || '（無標題）'}`, '');\n  if (res.content) {\n    md.push('## 文案', '', res.content, '');\n  }\n  if (Array.isArray(res.tags) && res.tags.length) {\n    md.push(`原始標籤：${res.tags.join('、')}`, '');\n  }\n  if (Array.isArray(res.images) && res.images.length) {\n    md.push('## 圖片', '', ...res.images.map(f => `![[${f}]]`), '');\n  }\n  if (res.type === 'video' || res.transcript) {\n    md.push('## 逐字稿', '', res.transcript || '（沒有偵測到語音）', '');\n  }\n} else {\n  const errMsg = res?.error || $json.stderr || $json.error?.message || '未知錯誤';\n  md.push(`解析失敗（${platformLabel}）：${errMsg}`, '');\n}\n\nconst imgNote = ok && res.images?.length ? `（含 ${res.images.length} 張圖）` : '';\nconst reply = ok\n  ? `✅ 已收進 Inbox（${platformLabel}｜${base.intent}）${imgNote}\\n${res.title || '（無標題）'}`\n  : `⚠️ 已收進 Inbox，但 ${platformLabel} 解析失敗\\n${base.url}`;\n\nreturn {\n  json: {\n    chatId: base.chatId,\n    filename,\n    path: `Social Inbox/${filename}`,\n    markdown: md.join('\\n'),\n    reply,\n  },\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        480
+      ],
+      "id": "0c59be10-3ce5-401c-8d87-358317d1140f",
+      "name": "組裝多平台筆記"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return { json: $json };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1616,
+        480
+      ],
+      "id": "53026a6b-1ce7-469e-bda0-f743ba5ff1e3",
+      "name": "匯流整理"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "offset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "offset": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "整理訊息",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "整理訊息": {
+      "main": [
+        [
+          {
+            "node": "拆成每個連結",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "拆成每個連結": {
+      "main": [
+        [
+          {
+            "node": "是小紅書嗎",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "是小紅書嗎": {
+      "main": [
+        [
+          {
+            "node": "打開小紅書頁面",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "抓取其他平台",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "打開小紅書頁面": {
+      "main": [
+        [
+          {
+            "node": "解析並組筆記",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析並組筆記": {
+      "main": [
+        [
+          {
+            "node": "是影片嗎",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "是影片嗎": {
+      "main": [
+        [
+          {
+            "node": "轉逐字稿",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "匯流整理",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "轉逐字稿": {
+      "main": [
+        [
+          {
+            "node": "填入逐字稿",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "填入逐字稿": {
+      "main": [
+        [
+          {
+            "node": "匯流整理",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "抓取其他平台": {
+      "main": [
+        [
+          {
+            "node": "組裝多平台筆記",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "組裝多平台筆記": {
+      "main": [
+        [
+          {
+            "node": "匯流整理",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "匯流整理": {
+      "main": [
+        [
+          {
+            "node": "寫入 Obsidian",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "寫入 Obsidian": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}
