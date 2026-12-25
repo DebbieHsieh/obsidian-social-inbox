@@ -72,7 +72,7 @@ flowchart TD
 
 ```bash
 # Homebrew tools
-brew install node@22 ffmpeg yt-dlp gallery-dl pipx
+brew install node@24 ffmpeg yt-dlp gallery-dl pipx
 
 # Local Apple Silicon Whisper (Python 3.12 recommended)
 brew install python@3.12

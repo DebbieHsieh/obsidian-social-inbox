@@ -72,7 +72,7 @@ flowchart TD
 
 ```bash
 # 安裝基礎工具與抓取器
-brew install node@22 ffmpeg yt-dlp gallery-dl pipx
+brew install node@24 ffmpeg yt-dlp gallery-dl pipx
 
 # 安裝 Apple Silicon 本機語音轉錄（建議指定 Python 3.12）
 brew install python@3.12
